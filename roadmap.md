@@ -13,3 +13,5 @@
 - [x] Verify the OpenRouter secret and replace its retired free model with supported low-cost Gemini 3.1 Flash Lite.
 - [x] Pass all 23 regression tests and scan a test bill through the live web app using automatic Lovable AI fallback.
 - [ ] Verify OCR billed directly through OpenRouter — blocked by the provider's 402 insufficient-credits response; its catalog currently has no free vision models.
+- [ ] Make the dashboard refresh control explicitly refresh Google Sheets and report the result.
+- [x] Recheck OpenRouter authentication and configured model availability; record the prior OCR credit failure.
