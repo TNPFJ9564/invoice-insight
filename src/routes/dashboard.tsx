@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { MonthPicker } from "@/components/MonthPicker";
 import { monthDeps, monthSearch } from "@/lib/invoices-query";
+import { toast } from "sonner";
 
 const kpiQuery = (month: string) => queryOptions({
   queryKey: ["dashboard-kpi", month],
@@ -43,14 +44,23 @@ function Card({ label, value, sub, big }: { label: string; value: string; sub?: 
 
 function Dashboard() {
   const { month } = Route.useLoaderDeps();
-  const { data: k, isFetching } = useSuspenseQuery(kpiQuery(month));
+  const { data: k, isFetching, refetch } = useSuspenseQuery(kpiQuery(month));
   const qc = useQueryClient();
+  const refreshFromSheets = async () => {
+    try {
+      await refetch({ throwOnError: true });
+      await qc.invalidateQueries({ queryKey: ["invoices"] });
+      toast.success("อัปเดตข้อมูลจาก Google Sheets แล้ว");
+    } catch {
+      toast.error("อัปเดตข้อมูลจาก Google Sheets ไม่สำเร็จ");
+    }
+  };
 
   return (
     <AppShell kicker="06 — Dashboard" title="แดชบอร์ด KPI">
       <MonthPicker month={month} />
       {k.source !== "live" && <p className="mb-4 text-sm text-muted-foreground">{k.source === "archive" ? "ข้อมูลย้อนหลังจากที่เก็บรายเดือน" : "ยังไม่มีข้อมูล PO ที่เก็บไว้สำหรับเดือนนี้"}</p>}
-      <div className="mb-4 flex justify-end"><Button variant="outline" disabled={isFetching} onClick={() => qc.invalidateQueries({ queryKey: ["dashboard-kpi"] })}><RefreshCw className={isFetching ? "animate-spin" : ""} />อัปเดตข้อมูล</Button></div>
+      <div className="mb-4 flex justify-end"><Button variant="outline" disabled={isFetching} onClick={refreshFromSheets}><RefreshCw className={isFetching ? "animate-spin" : ""} />อัปเดตจาก Google Sheets</Button></div>
       <div className="grid grid-cols-2 gap-px border bg-border lg:grid-cols-4">
         <Card label="รายการยาที่สั่ง" value={k.poCount.toLocaleString("th-TH")} sub={`${k.poOrderCount.toLocaleString("th-TH")} ใบสั่งซื้อ (เลข PO ไม่ซ้ำ)`} big />
         <Card label="มูลค่ารวมทั้งหมด" value={`฿${baht(k.poValue)}`} sub="จำนวน × ราคาต่อหน่วย" big />
