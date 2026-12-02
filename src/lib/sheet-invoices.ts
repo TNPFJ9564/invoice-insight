@@ -17,7 +17,26 @@ export function timestampIso(value: unknown): string | null {
 
 const norm = (v: unknown) => String(v ?? "").toLowerCase().replace(/\s+/g, "");
 export const invoiceKey = (inv: { invoice_no?: unknown; company_name?: unknown }) => `${norm(inv.invoice_no)}|${norm(inv.company_name)}`;
+export const invoiceRowKey = (row: unknown[]) => {
+  const invoiceNo = String(row[1] ?? "").trim();
+  const companyName = String(row[2] ?? "").trim();
+  return invoiceNo && companyName ? invoiceKey({ invoice_no: invoiceNo, company_name: companyName }) : "";
+};
 const num = (v: unknown) => { const n = Number(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+
+/** Use live INV values for their Timestamp month, retaining archived invoices absent from the live sheet. */
+export function invoiceRowsForMonth(liveSheet: string[][], archivedSheet: string[][], month: string): string[][] {
+  const headers = liveSheet[0] ?? archivedSheet[0] ?? [];
+  const liveRows = liveSheet.slice(1);
+  const liveKeys = new Set(liveRows.map(invoiceRowKey).filter((key): key is string => key.length > 0));
+  const currentRows = liveRows.filter((row) => timestampMonth(row[0]) === month);
+  const archivedRows = archivedSheet.slice(1).filter((row) => {
+    if (timestampMonth(row[0]) !== month) return false;
+    const key = invoiceRowKey(row);
+    return !key || !liveKeys.has(key);
+  });
+  return [headers, ...currentRows, ...archivedRows];
+}
 
 /**
  * Group INV sheet rows (A Timestamp … R PO No) of one month into invoices,

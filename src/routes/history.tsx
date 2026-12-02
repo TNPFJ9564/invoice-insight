@@ -27,7 +27,7 @@ export const Route = createFileRoute("/history")({
 
 function History() {
   const { month } = Route.useLoaderDeps();
-  const { data, refetch, isFetching } = useSuspenseQuery(invoicesQuery(month));
+  const { data } = useSuspenseQuery(invoicesQuery(month));
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -47,7 +47,6 @@ function History() {
         {(["xlsx", "csv", "json"] as const).map((k) => (
           <button key={k} onClick={() => exportData(list, k)} className="label-caps min-h-11 border px-4">{k.toUpperCase()}</button>
         ))}
-        <button onClick={() => refetch()} className="label-caps min-h-11 bg-primary px-4 text-primary-foreground">{isFetching ? "กำลังซิงค์…" : "ซิงค์"}</button>
       </div>
 
       <ul className="mt-8">

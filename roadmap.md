@@ -15,3 +15,6 @@
 - [ ] Verify OCR billed directly through OpenRouter — blocked by the provider's 402 insufficient-credits response; its catalog currently has no free vision models.
 - [ ] Make the dashboard refresh control explicitly refresh Google Sheets and report the result.
 - [x] Recheck OpenRouter authentication and configured model availability; record the prior OCR credit failure.
+- [ ] Read the latest INV sheet rows on every monthly data view and group them by Timestamp.
+- [ ] Prefer current INV rows over stale archived/app copies and avoid duplicates when a timestamp moves months.
+- [ ] Add a shared refresh action to all monthly views and verify the end-to-end page behavior.

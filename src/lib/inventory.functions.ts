@@ -100,13 +100,18 @@ export const listInvoices = createServerFn({ method: "GET" }).inputValidator(mon
     .select("*, invoice_items(*)").gte("created_at", start).lt("created_at", end).order("created_at", { ascending: false }).limit(1000);
   if (error) throw new Error(error.message);
   const saved = (data as any[]).map((d) => ({ ...d, source: "app" }));
-  let sheetRows: unknown[][] = [];
-  try {
-    if (input.month === bangkokMonth()) { const s = await import("./inventory.server"); sheetRows = await s.loadInvSheet(); }
-    else { const a = await import("./monthly-archive.server"); sheetRows = await a.readMonthlySheet("INV", input.month); }
-  } catch (e) { console.warn("INV sheet read failed", e); }
-  const { invoicesFromSheet } = await import("./sheet-invoices");
-  return [...saved, ...invoicesFromSheet(sheetRows, input.month, saved)]
+  const [liveRows, archivedRows] = await Promise.all([
+    import("./inventory.server").then((s) => s.loadInvSheet()).catch((e) => { console.warn("Live INV read failed", e); return [] as string[][]; }),
+    import("./monthly-archive.server").then((a) => a.readMonthlySheet("INV", input.month)).catch((e) => { console.warn("Archived INV read failed", e); return [] as string[][]; }),
+  ]);
+  const { invoiceKey, invoiceRowKey, invoiceRowsForMonth, invoicesFromSheet } = await import("./sheet-invoices");
+  const sheetRows = invoiceRowsForMonth(liveRows, archivedRows, input.month);
+  const fromSheets = invoicesFromSheet(sheetRows, input.month, []);
+  const authoritativeKeys = new Set([
+    ...liveRows.slice(1).map(invoiceRowKey),
+    ...archivedRows.slice(1).filter((row) => timestampMonth(row[0]) === input.month).map(invoiceRowKey),
+  ].filter((key): key is string => key.length > 0));
+  return [...fromSheets, ...saved.filter((invoice) => !authoritativeKeys.has(invoiceKey(invoice)))]
     .sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))) as any[];
 });
 
@@ -155,6 +160,13 @@ export const dashboardKpi = createServerFn({ method: "GET" }).inputValidator(mon
     const invMonth = [inv[0] ?? [], ...inv.slice(1).filter((r) => timestampMonth(r[0]) === input.month)];
     return { ...s.computeKpi(refs.po, invMonth), source: "live" as const, archiveError };
   }
-  const [po, inv] = await Promise.all([a.readMonthlySheet("PO", input.month), a.readMonthlySheet("INV", input.month)]);
-  return { ...s.computeKpi(po, inv.length ? inv : [[]]), source: (po.length ? "archive" : "empty") as "archive" | "empty", archiveError: null };
+  const [po, archivedInv, liveInv] = await Promise.all([
+    a.readMonthlySheet("PO", input.month),
+    a.readMonthlySheet("INV", input.month).catch((e) => { console.warn("Archived INV read failed", e); return [] as string[][]; }),
+    s.loadInvSheet().catch((e) => { console.warn("Live INV read failed", e); return [] as string[][]; }),
+  ]);
+  const { invoiceRowsForMonth } = await import("./sheet-invoices");
+  const inv = invoiceRowsForMonth(liveInv, archivedInv, input.month);
+  const hasLiveMonth = liveInv.slice(1).some((row) => timestampMonth(row[0]) === input.month);
+  return { ...s.computeKpi(po, inv.length > 1 ? inv : [[]]), source: hasLiveMonth ? "live" as const : po.length ? "archive" as const : "empty" as const, archiveError: null };
 });
