@@ -29,6 +29,7 @@ export type Database = {
           unit: string | null
           unit_price: number | null
         }
+        ComputedFields: never
         Insert: {
           common_name?: string | null
           created_at?: string
@@ -82,6 +83,7 @@ export type Database = {
           tax_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           created_at?: string
@@ -116,30 +118,31 @@ export type Database = {
         Row: {
           captured_at: string
           created_at: string
-          headers: Json
+          headers: NonNullable<Json>
           id: string
           month: string
-          rows: Json
+          rows: NonNullable<Json>
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           captured_at?: string
           created_at?: string
-          headers?: Json
+          headers?: NonNullable<Json>
           id?: string
           month: string
-          rows?: Json
+          rows?: NonNullable<Json>
           source: string
           updated_at?: string
         }
         Update: {
           captured_at?: string
           created_at?: string
-          headers?: Json
+          headers?: NonNullable<Json>
           id?: string
           month?: string
-          rows?: Json
+          rows?: NonNullable<Json>
           source?: string
           updated_at?: string
         }
@@ -151,6 +154,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
