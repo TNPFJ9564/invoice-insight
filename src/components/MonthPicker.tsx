@@ -40,7 +40,7 @@ export function MonthPicker({ month }: { month: string }) {
       {month !== current && <button className="label-caps min-h-11 bg-primary px-4 text-primary-foreground" onClick={() => go(current)}>เดือนปัจจุบัน</button>}
       <Button variant="outline" className="min-h-11" disabled={refreshing} onClick={refresh}>
         <RefreshCw className={refreshing ? "animate-spin" : ""} />
-        {refreshing ? "กำลังอัปเดต…" : "อัปเดตจาก Google Sheets"}
+        {refreshing ? "กำลังอัปเดต…" : "อัปเดตข้อมูล"}
       </Button>
     </div>
   );
