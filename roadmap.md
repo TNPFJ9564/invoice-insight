@@ -18,3 +18,8 @@
 - [ ] Read the latest INV sheet rows on every monthly data view and group them by Timestamp.
 - [ ] Prefer current INV rows over stale archived/app copies and avoid duplicates when a timestamp moves months.
 - [ ] Add a shared refresh action to all monthly views and verify the end-to-end page behavior.
+
+## Current request
+- [ ] Display app dates and month labels in Buddhist Era consistently.
+- [ ] Read and show the actual PO summary from Google Sheets columns AA–AD on the dashboard.
+- [ ] Show only Lovable AI service configuration in AI status; do not invent credit/token balances that the app cannot access.
