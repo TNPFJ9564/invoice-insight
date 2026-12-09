@@ -1,15 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { AppShell, baht } from "@/components/AppShell";
-import { dashboardKpi } from "@/lib/inventory.functions";
 import { MonthPicker } from "@/components/MonthPicker";
-import { monthDeps, monthSearch } from "@/lib/invoices-query";
-
-const kpiQuery = (month: string) => queryOptions({
-  queryKey: ["dashboard-kpi", month],
-  queryFn: () => dashboardKpi({ data: { month } }),
-  staleTime: 60_000,
-});
+import { dashboardKpiQuery, monthDeps, monthSearch } from "@/lib/invoices-query";
+import { formatThaiMonth } from "@/lib/monthly-data";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -24,7 +18,7 @@ export const Route = createFileRoute("/dashboard")({
   }),
   validateSearch: monthSearch,
   loaderDeps: monthDeps,
-  loader: ({ context, deps }) => context.queryClient.ensureQueryData(kpiQuery(deps.month)),
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(dashboardKpiQuery(deps.month)),
   component: Dashboard,
 });
 
@@ -40,7 +34,7 @@ function Card({ label, value, sub, big }: { label: string; value: string; sub?: 
 
 function Dashboard() {
   const { month } = Route.useLoaderDeps();
-  const { data: k } = useSuspenseQuery(kpiQuery(month));
+  const { data: k } = useSuspenseQuery(dashboardKpiQuery(month));
 
   return (
     <AppShell kicker="06 — Dashboard" title="แดชบอร์ด KPI">
@@ -59,6 +53,19 @@ function Dashboard() {
         <Card label="รายการต้องตรวจสอบ" value={k.issueCount.toLocaleString("th-TH")} sub="ชื่อยา จำนวน หรือราคาไม่ตรงข้อมูลอ้างอิง" />
         <Card label="อัตราการจัดส่ง" value={`${k.deliveredPct}%`} sub="ของรายการ PO ทั้งหมด" />
       </div>
+
+      {k.poSummary && <section className="mt-6 border bg-background" aria-label="สถานะเลข PO จาก Google Sheets">
+        <div className="border-b p-4">
+          <p className="label-caps text-muted-foreground">สถานะเลข PO · {formatThaiMonth(month)}</p>
+          <p className="mt-1 text-lg font-bold">{k.poSummary.title}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+          <Card label="เลข PO ทั้งหมด" value={k.poSummary.totalCount.toLocaleString("th-TH")} />
+          <Card label="ช่วงเลข PO" value={k.poSummary.range || "-"} />
+          <Card label="ยังไม่ใช้" value={k.poSummary.unusedCount.toLocaleString("th-TH")} sub={k.poSummary.unusedNumbers.join(", ")} />
+          <Card label="สั่งซื้อแล้ว" value={k.poSummary.orderedCount?.toLocaleString("th-TH") ?? "-"} />
+        </div>
+      </section>}
 
       <div className="mt-6 border bg-background">
         <p className="label-caps p-3 text-muted-foreground">รายการค้างส่งมูลค่าสูงสุด</p>

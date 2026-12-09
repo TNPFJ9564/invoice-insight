@@ -5,6 +5,7 @@ import { AppShell, Status, baht } from "@/components/AppShell";
 import { invoicesQuery, monthDeps, monthSearch } from "@/lib/invoices-query";
 import { MonthPicker } from "@/components/MonthPicker";
 import { exportData } from "@/lib/export";
+import { formatThaiDate } from "@/lib/monthly-data";
 
 export const Route = createFileRoute("/items")({
   head: () => ({
@@ -49,7 +50,7 @@ function Items() {
             {rows.map((r) => (
               <tr key={r.id} className="border-b">
                 <td className="py-2 pr-3 font-medium">{r.inv.invoice_no}</td>
-                <td className="pr-3">{r.inv.invoice_date}</td>
+                <td className="pr-3">{formatThaiDate(r.inv.invoice_date)}</td>
                 <td className="pr-3 font-bold">{r.product_name}</td>
                 <td className="pr-3">{r.common_name}</td>
                 <td className="pr-3">{r.gpu_code}</td>

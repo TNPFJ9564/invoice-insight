@@ -138,6 +138,7 @@ export const systemStatus = createServerFn({ method: "GET" }).middleware([requir
   catch (e) { sheets = String((e as Error).message).slice(0, 200); }
   return {
     sheets, counts,
+    lovableAI: !!process.env["LOVABLE_API_KEY"],
     line: !!process.env["LINE_CHANNEL_ACCESS_TOKEN"],
     drive: !!process.env["GOOGLE_DRIVE_API_KEY"], sheetId: s.SHEET_ID, folderId: s.DRIVE_FOLDER_ID,
   };
@@ -158,7 +159,7 @@ export const dashboardKpi = createServerFn({ method: "GET" }).inputValidator(mon
     let archiveError: string | null = null;
     try { await a.archiveSheet("PO", refs.po); await a.archiveSheet("INV", inv); } catch (e) { archiveError = (e as Error).message; }
     const invMonth = [inv[0] ?? [], ...inv.slice(1).filter((r) => timestampMonth(r[0]) === input.month)];
-    return { ...s.computeKpi(refs.po, invMonth), source: "live" as const, archiveError };
+    return { ...s.computeKpi(refs.po, invMonth), poSummary: s.summarizePoStatus(refs.poStatus), source: "live" as const, archiveError };
   }
   const [po, archivedInv, liveInv] = await Promise.all([
     a.readMonthlySheet("PO", input.month),
@@ -168,5 +169,5 @@ export const dashboardKpi = createServerFn({ method: "GET" }).inputValidator(mon
   const { invoiceRowsForMonth } = await import("./sheet-invoices");
   const inv = invoiceRowsForMonth(liveInv, archivedInv, input.month);
   const hasLiveMonth = liveInv.slice(1).some((row) => timestampMonth(row[0]) === input.month);
-  return { ...s.computeKpi(po, inv.length > 1 ? inv : [[]]), source: hasLiveMonth ? "live" as const : po.length ? "archive" as const : "empty" as const, archiveError: null };
+  return { ...s.computeKpi(po, inv.length > 1 ? inv : [[]]), poSummary: null, source: hasLiveMonth ? "live" as const : po.length ? "archive" as const : "empty" as const, archiveError: null };
 });

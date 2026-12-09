@@ -7,6 +7,7 @@ import { invoicesQuery, monthDeps, monthSearch } from "@/lib/invoices-query";
 import { MonthPicker } from "@/components/MonthPicker";
 import { deleteInvoice } from "@/lib/inventory.functions";
 import { driveThumb, exportData } from "@/lib/export";
+import { formatThaiDate } from "@/lib/monthly-data";
 
 export const Route = createFileRoute("/history")({
   head: () => ({
@@ -54,7 +55,7 @@ function History() {
           <li key={inv.id} className="border-t">
             <button onClick={() => setOpen(open === inv.id ? null : inv.id)} aria-expanded={open === inv.id}
               className="grid w-full grid-cols-12 items-baseline gap-2 py-4 text-left">
-              <span className="col-span-12 text-xs text-muted-foreground sm:col-span-2">{new Date(inv.created_at).toLocaleString("th-TH")}</span>
+              <span className="col-span-12 text-xs text-muted-foreground sm:col-span-2">{formatThaiDate(inv.created_at, true)}</span>
               <span className="col-span-6 font-bold sm:col-span-3">{inv.invoice_no || "-"}</span>
               <span className="col-span-6 text-right sm:col-span-2 sm:order-last">฿{baht(inv.grand_total)}</span>
               <span className="col-span-8 truncate sm:col-span-3">{inv.source === "sheet" && <span className="label-caps mr-2 border px-1 text-xs">จากชีท</span>}{inv.company_name}</span>
@@ -67,7 +68,7 @@ function History() {
                     : <p className="text-muted-foreground">ไม่มีภาพ</p>}
                 </div>
                 <div className="md:col-span-8 text-sm">
-                  <p>เลขผู้เสียภาษี {inv.tax_id || "-"} · วันที่ {inv.invoice_date || "-"} · พนักงานขาย {inv.salesperson || "-"}</p>
+                  <p>เลขผู้เสียภาษี {inv.tax_id || "-"} · วันที่ {formatThaiDate(inv.invoice_date) || "-"} · พนักงานขาย {inv.salesperson || "-"}</p>
                   <ul className="mt-4">
                     {inv.invoice_items.map((it: any) => (
                       <li key={it.id} className="flex justify-between gap-4 border-b py-2">

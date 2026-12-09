@@ -34,15 +34,47 @@ function extractJsonPayload(text: string): string {
 
 // ---------- Sheets ----------
 const SHEETS_GW = "https://connector-gateway.lovable.dev/google_sheets/v4";
-let refCache: { at: number; ttmt: string[][]; po: string[][] } | null = null;
+let refCache: { at: number; ttmt: string[][]; po: string[][]; poStatus: string[][] } | null = null;
 
 export async function loadReferenceSheets(force = false) {
   if (!force && refCache && Date.now() - refCache.at < 5 * 60_000) return refCache;
-  const url = `${SHEETS_GW}/spreadsheets/${SHEET_ID}/values:batchGet?ranges=TTMT!A1:Z5000&ranges=PO!A1:Z5000&valueRenderOption=UNFORMATTED_VALUE`;
+  const url = `${SHEETS_GW}/spreadsheets/${SHEET_ID}/values:batchGet?ranges=TTMT!A1:Z5000&ranges=PO!A1:Z5000&ranges=PO!AA1:AD5000&valueRenderOption=UNFORMATTED_VALUE`;
   const res = await ok(await fetch(url, { headers: gwHeaders("GOOGLE_SHEETS_API_KEY") }), "Read sheets");
   const j = (await res.json()) as { valueRanges: { values?: string[][] }[] };
-  refCache = { at: Date.now(), ttmt: j.valueRanges[0]?.values ?? [], po: j.valueRanges[1]?.values ?? [] };
+  refCache = { at: Date.now(), ttmt: j.valueRanges[0]?.values ?? [], po: j.valueRanges[1]?.values ?? [], poStatus: j.valueRanges[2]?.values ?? [] };
   return refCache;
+}
+
+export type PoSheetSummary = {
+  title: string;
+  range: string;
+  totalCount: number;
+  unusedCount: number;
+  unusedNumbers: string[];
+  orderedCount: number | null;
+};
+
+export function summarizePoStatus(rows: string[][]): PoSheetSummary {
+  const numericValues = (column: number) => rows.slice(1).map((row) => String(row[column] ?? "").trim()).filter((value) => /^\d+$/.test(value));
+  const parseCount = (value: unknown) => {
+    const match = String(value ?? "").match(/[\d,]+/);
+    return match ? Number(match[0].replaceAll(",", "")) : null;
+  };
+  const allNumbers = numericValues(0);
+  const unusedNumbers = numericValues(2);
+  const title = String(rows[0]?.[0] ?? "").trim();
+  const orderedText = rows[1]?.[3];
+  const totalCount = allNumbers.length || parseCount(title) || 0;
+  const unusedCount = unusedNumbers.length || parseCount(rows[0]?.[2]) || 0;
+  const orderedCount = parseCount(orderedText) ?? (totalCount ? Math.max(0, totalCount - unusedCount) : null);
+  return {
+    title,
+    range: String(rows[1]?.[1] ?? "").trim(),
+    totalCount,
+    unusedCount,
+    unusedNumbers,
+    orderedCount,
+  };
 }
 
 export async function appendInvRows(rows: (string | number)[][]) {

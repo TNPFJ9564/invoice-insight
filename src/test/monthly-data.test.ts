@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bangkokMonth, monthBounds, timestampMonth, groupSheetMonths, mergeArchiveRows } from "@/lib/monthly-data";
+import { bangkokMonth, formatThaiDate, formatThaiMonth, monthBounds, timestampMonth, groupSheetMonths, mergeArchiveRows } from "@/lib/monthly-data";
 
 describe("Monthly Timestamp history", () => {
+  it("formats month and timestamp years in Buddhist Era", () => {
+    expect(formatThaiMonth("2026-12")).toBe("ธันวาคม 2569");
+    expect(formatThaiDate("24/10/2569 09:36:00", true)).toContain("2569");
+    expect(formatThaiDate("2026-12-08")).toContain("2569");
+  });
   it("defaults to the current month in Bangkok at the UTC boundary", () => {
     expect(bangkokMonth(new Date("2026-09-30T17:00:00Z"))).toBe("2026-10");
     expect(monthBounds("2026-10")).toEqual({ start: "2026-09-30T17:00:00.000Z", end: "2026-10-31T17:00:00.000Z" });

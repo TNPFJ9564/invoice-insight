@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { driveImagesQuery, invoicesQuery, monthDeps, monthSearch } from "@/lib/invoices-query";
 import { MonthPicker } from "@/components/MonthPicker";
 import { driveThumb } from "@/lib/export";
+import { formatThaiDate } from "@/lib/monthly-data";
 
 export const Route = createFileRoute("/gallery")({
   head: () => ({
@@ -33,7 +34,7 @@ function Gallery() {
   const { data: drive } = useSuspenseQuery(driveImagesQuery(month));
   const linked = new Set(data.map((i) => i.image_url?.match(/\/d\/([^/]+)/)?.[1]).filter(Boolean));
   const list = [...data.filter((i) => i.image_url),
-    ...drive.filter((f) => !linked.has(f.id)).map((f) => ({ id: `drive:${f.id}`, invoice_no: f.name, company_name: "อัปโหลดใน Google Drive โดยตรง", image_url: f.url, invoice_date: new Date(f.created_at).toLocaleDateString("th-TH"), grand_total: 0, created_at: f.created_at }))]
+    ...drive.filter((f) => !linked.has(f.id)).map((f) => ({ id: `drive:${f.id}`, invoice_no: f.name, company_name: "อัปโหลดใน Google Drive โดยตรง", image_url: f.url, invoice_date: formatThaiDate(f.created_at), grand_total: 0, created_at: f.created_at }))]
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const [sel, setSel] = useState<any | null>(null);
 

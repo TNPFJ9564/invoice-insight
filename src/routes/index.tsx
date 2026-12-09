@@ -6,6 +6,8 @@ import { AppShell, Status, baht } from "@/components/AppShell";
 import { processInvoice, rematchItems, saveInvoice, type InvoiceDraft } from "@/lib/inventory.functions";
 import { Button } from "@/components/ui/button";
 import { GenericNamePicker } from "@/components/GenericNamePicker";
+import { dashboardKpiQuery, driveImagesQuery, invoicesQuery } from "@/lib/invoices-query";
+import { bangkokMonth, formatThaiDate } from "@/lib/monthly-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -67,9 +69,23 @@ function ScanPage() {
       const notify = localStorage.getItem("sd_notify_line") !== "0";
       const r = await saveInvoice({ data: { invoice: j.draft, notify } });
       patch(j.key, { state: "saved" });
-      qc.invalidateQueries({ queryKey: ["invoices"] });
-      qc.invalidateQueries({ queryKey: ["dashboard-kpi"] });
-      toast.success(`บันทึกบิล ${j.draft.invoice_no} สำเร็จ`, { description: [r.sheetError && `Sheets: ${r.sheetError}`, r.line.sent ? "ส่ง LINE แล้ว" : `LINE: ${r.line.reason}`].filter(Boolean).join(" · ") });
+      let refreshFailed = false;
+      try {
+        const month = bangkokMonth();
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["invoices", month], exact: true }),
+          qc.invalidateQueries({ queryKey: ["dashboard-kpi", month], exact: true }),
+          qc.invalidateQueries({ queryKey: ["drive-images", month], exact: true }),
+        ]);
+        await Promise.all([
+          qc.fetchQuery(invoicesQuery(month)),
+          qc.fetchQuery(dashboardKpiQuery(month)),
+          qc.fetchQuery(driveImagesQuery(month)),
+        ]);
+      } catch {
+        refreshFailed = true;
+      }
+      toast.success(`บันทึกบิล ${j.draft.invoice_no} สำเร็จ`, { description: [r.sheetError && `Sheets: ${r.sheetError}`, r.line.sent ? "ส่ง LINE แล้ว" : `LINE: ${r.line.reason}`, refreshFailed ? "บันทึกแล้ว แต่ดึงข้อมูลล่าสุดบางหน้าไม่สำเร็จ" : "อัปเดตข้อมูลประวัติ แดชบอร์ด และภาพบิลแล้ว"].filter(Boolean).join(" · ") });
     } catch (e) { patch(j.key, { state: "ready" }); toast.error((e as Error).message); }
   };
 
@@ -140,7 +156,7 @@ function JobCard({ job, onChange, onSave }: { job: Job; onChange: (d: InvoiceDra
               {([["company_name", "ชื่อบริษัท"], ["tax_id", "เลขผู้เสียภาษี"], ["po_no", "เลข PO"], ["invoice_no", "เลขที่บิล"], ["invoice_date", "วันที่บิล"], ["salesperson", "พนักงานขาย"], ["grand_total", "ราคารวมสุทธิ (รวม VAT)"]] as const).map(([k, l]) => (
                 <label key={k} className="block">
                   <span className="label-caps text-muted-foreground">{l}</span>
-                  <input className={field} value={String(d[k] ?? "")} onChange={(e) => set(k, e.target.value)} inputMode={k === "grand_total" ? "decimal" : undefined} />
+                <input className={field} value={k === "invoice_date" ? formatThaiDate(d.invoice_date) : String(d[k] ?? "")} onChange={(e) => set(k, e.target.value)} inputMode={k === "grand_total" ? "decimal" : undefined} />
                 </label>
               ))}
             </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeInvoicePrices } from "@/lib/invoice-pricing";
-import { computeKpi, matchItems } from "@/lib/inventory.server";
+import { computeKpi, matchItems, summarizePoStatus } from "@/lib/inventory.server";
 
 describe("VAT-inclusive prices", () => {
   it("adds 7% only when line totals reconcile with the inclusive grand total", () => {
@@ -61,5 +61,23 @@ describe("PO delivery status", () => {
     const k = computeKpi(po, []);
     expect(k.deliveredCount).toBe(1);
     expect(k.pendingCount).toBe(2);
+  });
+});
+
+describe("PO summary columns AA–AD", () => {
+  it("reads the approved range, unused PO numbers, and ordered count from the sheet values", () => {
+    const rows = [["Po เดือน ธันวาคม จำนวน 56 PO", "ช่วงPoที่ขออนุมัติ", "Po ที่ยังไม่ถูกใช้ เหลือ 11 PO", "จำนวน Po ที่สั่งซื้อไปแล้ว"]];
+    for (let number = 700237; number <= 700292; number += 1) {
+      const offset = number - 700237;
+      rows.push([String(number), offset === 0 ? "700237 - 700292" : "", number >= 700282 ? String(number) : "", offset === 0 ? "45 คำสั่งซื้อ" : ""]);
+    }
+    expect(summarizePoStatus(rows)).toEqual({
+      title: "Po เดือน ธันวาคม จำนวน 56 PO",
+      range: "700237 - 700292",
+      totalCount: 56,
+      unusedCount: 11,
+      unusedNumbers: Array.from({ length: 11 }, (_, i) => String(700282 + i)),
+      orderedCount: 45,
+    });
   });
 });

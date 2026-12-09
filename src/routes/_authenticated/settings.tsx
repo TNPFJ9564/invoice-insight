@@ -49,6 +49,8 @@ function Settings() {
         {row("Google Sheets", st ? (st.sheets === "ok" ? `เชื่อมต่อแล้ว · TTMT ${st.counts.ttmt} · PO ${st.counts.po} รายการ` : st.sheets) : "กำลังตรวจสอบ…")}
         {row("Spreadsheet", st && <a className="underline" target="_blank" rel="noreferrer" href={`https://docs.google.com/spreadsheets/d/${st.sheetId}`}>INV / PO / TTMT</a>)}
         {row("Google Drive", st && <a className="underline" target="_blank" rel="noreferrer" href={`https://drive.google.com/drive/folders/${st.folderId}`}>OCR_PIC_UPLOAD {st.drive ? "· เชื่อมต่อแล้ว" : "· ยังไม่เชื่อมต่อ"}</a>)}
+        {row("Lovable AI", st ? (st.lovableAI ? "ตั้งค่าบริการแล้ว · ใช้สำรองสำหรับ OCR" : "ยังไม่พบการตั้งค่าบริการ") : "กำลังตรวจสอบ…")}
+        {row("เครดิต / โทเคน Lovable AI", "แอปอ่านยอดคงเหลือจริงไม่ได้ จึงไม่แสดงตัวเลขประมาณ")}
         {row("Database", "Supabase · invoices / invoice_items")}
         {row("LINE OA", st ? (st.line ? "ตั้งค่าแล้ว · ส่งแบบบรอดแคสต์ถึงผู้ติดตามทุกคน" : "ยังไม่ได้ตั้งค่า Channel Access Token") : "…")}
         {row("แจ้งเตือน LINE", (
